@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dink Masters V3.1</title>
+<style>
+body{font-family:Arial;background:#0b2345;color:#fff;margin:0;padding:20px}
+.wrap{max-width:1100px;margin:auto}.box{background:#fff;color:#0b2345;border-radius:16px;padding:15px}
+.grid{display:grid;grid-template-columns:1fr 120px 1fr;gap:12px;align-items:center}
+.score{font-size:90px;font-weight:bold;text-align:center}.center{text-align:center}
+button{padding:12px 20px;margin:5px;border:none;border-radius:10px;font-weight:bold}
+.teal{background:#38d6d6}.pink{background:#ff4f9a;color:#fff}
+.hidden{display:none} input{width:100%;padding:8px;margin:4px 0}
+#winner{display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);justify-content:center;align-items:center;flex-direction:column;font-size:42px}
+</style></head><body>
+<div id="winner"></div>
+<div class="wrap">
+<h1 class="center">🏓 Huntingdon Dink Masters</h1>
+<h2 class="center">🎉 Mayette & OG Birthday Tournament</h2>
+
+<div id="setup">
+<div class="box">
+<h3>Team A</h3><input id="teamA" value="Team A">
+<input id="aL" value="Left Player"><input id="aR" value="Right Player">
+<h3>Team B</h3><input id="teamB" value="Team B">
+<input id="bL" value="Left Player"><input id="bR" value="Right Player">
+<div class="center"><button class="teal" onclick="startMatch()">START MATCH</button></div>
+</div></div>
+
+<div id="game" class="hidden">
+<div class="grid">
+<div class="box">
+<h2 id="ta"></h2>
+<div id="apos"></div>
+<div id="sa" class="score">0</div>
+</div>
+
+<div class="center"><h1>VS</h1></div>
+
+<div class="box">
+<h2 id="tb"></h2>
+<div id="bpos"></div>
+<div id="sb" class="score">0</div>
+</div>
+</div>
+
+<h2 class="center">Call: <span id="call">0-0-2</span></h2>
+<h3 class="center" id="server"></h3>
+<h4 class="center" id="next"></h4>
+
+<div class="center">
+<button class="teal" onclick="rallyWon()">🏓 RALLY WON</button>
+<button class="pink" onclick="fault()">❌ FAULT / LOST RALLY</button><br>
+<button onclick="undo()">↩️ UNDO</button>
+<button onclick="editTeams()">✏️ EDIT TEAMS</button>
+<button onclick="resetMatch()">🔄 RESET</button>
+</div>
+</div>
+</div>
+
+<script>
+let A=0,B=0,serving='A',serverNum=2,opening=true;
+let currentServer='',secondServer='',hist=[];
+
+function pos(team){
+ let s=(team=='A'?A:B)%2;
+ if(team=='A') return s==0?{L:aL.value,R:aR.value}:{L:aR.value,R:aL.value};
+ return s==0?{L:bL.value,R:bR.value}:{L:bR.value,R:bL.value};
+}
+function save(){hist.push(JSON.stringify({A,B,serving,serverNum,opening,currentServer,secondServer}));}
+
+function gainServe(team){
+ serving=team;
+ let p=pos(team);
+ currentServer=p.R;
+ secondServer=p.L;
+ serverNum=1;
+}
+
+function render(){
+ ta.textContent=(serving==='A'?'🏓 ':'')+teamA.value;
+ tb.textContent=(serving==='B'?'🏓 ':'')+teamB.value;
+
+ sa.textContent=A;
+ sb.textContent=B;
+
+ let pa=pos('A'), pb=pos('B');
+
+ apos.innerHTML=(serving==='A'&&currentServer===pa.R?'🏓 ':'')+'Right: '+pa.R+'<br>'+'Left: '+pa.L;
+ bpos.innerHTML=(serving==='B'&&currentServer===pb.R?'🏓 ':'')+'Right: '+pb.R+'<br>'+'Left: '+pb.L;
+
+ let ss=serving=='A'?A:B, rs=serving=='A'?B:A;
+ call.textContent=ss+'-'+rs+'-'+serverNum;
+
+ server.innerHTML='🏓 CURRENT SERVER: '+currentServer+' (Server '+serverNum+')';
+ next.innerHTML='NEXT: '+(serverNum==1?secondServer:'Side Out');
+}
+
+function checkWinner(){
+ let diff=Math.abs(A-B);
+ if((A>=11||B>=11) && diff>=2){
+   winner.style.display='flex';
+   winner.innerHTML='🏆 WINNER<br><br>'+(A>B?teamA.value:teamB.value)+'<br><br>'+A+' - '+B+'<br><br><button onclick="winner.style.display=\'none\'">Close</button>';
+ }
+}
+
+function startMatch(){
+ currentServer=aR.value;
+ secondServer='NONE (0-0-2)';
+ setup.classList.add('hidden');
+ game.classList.remove('hidden');
+ render();
+}
+
+function rallyWon(){
+ save();
+ if(serving=='A') A++; else B++;
+ render();
+ checkWinner();
+}
+
+function fault(){
+ save();
+ if(opening && serving=='A'){
+   opening=false;
+   gainServe('B');
+   render(); return;
+ }
+ if(serverNum==1){
+   serverNum=2;
+   currentServer=secondServer;
+ }else{
+   gainServe(serving=='A'?'B':'A');
+ }
+ render();
+}
+
+function undo(){
+ if(!hist.length) return;
+ let h=JSON.parse(hist.pop());
+ A=h.A;B=h.B;serving=h.serving;serverNum=h.serverNum;opening=h.opening;
+ currentServer=h.currentServer;secondServer=h.secondServer;
+ winner.style.display='none';
+ render();
+}
+function editTeams(){setup.classList.remove('hidden');window.scrollTo(0,0);}
+function resetMatch(){location.reload();}
+</script>
+</body></html>
